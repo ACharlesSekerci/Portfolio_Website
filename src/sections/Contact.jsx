@@ -1,11 +1,8 @@
 import emailjs from '@emailjs/browser';
-import { useRef, useState, useEffect } from 'react';
+import { useRef, useState } from 'react';
 
 import useAlert from '../hooks/useAlert.js';
 import Alert from '../components/Alert.jsx';
-
-// Initialize EmailJS with the public key
-emailjs.init(import.meta.env.VITE_APP_EMAILJS_PUBLIC_KEY);
 
 const Contact = () => {
   const formRef = useRef();
@@ -21,10 +18,6 @@ const Contact = () => {
     to_email: 'met.sekerci@gmail.com' 
   });
 
-  useEffect(() => {
-    console.log('Using hardcoded credentials for testing');
-  }, []);
-
   const handleChange = ({ target: { name, value } }) => {
     setForm({ ...form, [name]: value });
   };
@@ -32,17 +25,6 @@ const Contact = () => {
   const handleSubmit = (e) => {
     e.preventDefault();
     setLoading(true);
-
-    // Debug log to see form data
-    console.log('Form data being sent:', {
-      formData: form,
-      formElements: {
-        from_name: formRef.current.from_name.value,
-        from_email: formRef.current.from_email.value,
-        message: formRef.current.message.value,
-        reply_to: formRef.current.from_email.value,
-      }
-    });
 
     // Add reply_to to the form before sending
     const formElement = formRef.current;
@@ -60,8 +42,7 @@ const Contact = () => {
         import.meta.env.VITE_APP_EMAILJS_PUBLIC_KEY
       )
       .then(
-        (result) => {
-          console.log('Email sent successfully:', result);
+        () => {
           // Remove the temporary reply_to input
           formElement.removeChild(replyToInput);
           setLoading(false);
@@ -85,7 +66,6 @@ const Contact = () => {
         (error) => {
           // Remove the temporary reply_to input in case of error
           formElement.removeChild(replyToInput);
-          console.error('EmailJS error:', error);
           setLoading(false);
           
           showAlert({
