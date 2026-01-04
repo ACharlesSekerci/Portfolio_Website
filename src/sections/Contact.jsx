@@ -4,6 +4,14 @@ import { useRef, useState } from 'react';
 import useAlert from '../hooks/useAlert.js';
 import Alert from '../components/Alert.jsx';
 
+// EmailJS credentials
+const EMAILJS_SERVICE_ID = 'service_77vyvcd';
+const EMAILJS_TEMPLATE_ID = 'template_se1gj0s';
+const EMAILJS_PUBLIC_KEY = 'QuaUYm8bkWHBQlnGA';
+
+// Initialize EmailJS
+emailjs.init(EMAILJS_PUBLIC_KEY);
+
 const Contact = () => {
   const formRef = useRef();
 
@@ -36,10 +44,10 @@ const Contact = () => {
 
     emailjs
       .sendForm(
-        import.meta.env.VITE_APP_EMAILJS_SERVICE_ID,
-        import.meta.env.VITE_APP_EMAILJS_TEMPLATE_ID,
+        EMAILJS_SERVICE_ID,
+        EMAILJS_TEMPLATE_ID,
         formRef.current,
-        import.meta.env.VITE_APP_EMAILJS_PUBLIC_KEY
+        EMAILJS_PUBLIC_KEY
       )
       .then(
         () => {
@@ -61,7 +69,7 @@ const Contact = () => {
               to_name: 'Ahmet Sekerci',
               to_email: 'met.sekerci@gmail.com'
             });
-          }, [3000]);
+          }, 3000);
         },
         (error) => {
           // Remove the temporary reply_to input in case of error
@@ -70,7 +78,7 @@ const Contact = () => {
           
           showAlert({
             show: true,
-            text: `Failed to send message: ${error.text || 'Unknown error'}`,
+            text: `Failed to send message: ${error.text || error.message || 'Unknown error'}`,
             type: 'danger',
           });
         },
