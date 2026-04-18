@@ -1,98 +1,67 @@
-import gsap from 'gsap';
-import { useGSAP } from '@gsap/react';
-import { Suspense, useState } from 'react';
-import { Canvas } from '@react-three/fiber';
-import { Center, OrbitControls } from '@react-three/drei';
-
 import { myProjects } from '../constants/index.js';
-import CanvasLoader from '../components/Loading.jsx';
-import DemoComputer from '../components/DemoComputer.jsx';
-
-const projectCount = myProjects.length;
 
 const Projects = () => {
-  const [selectedProjectIndex, setSelectedProjectIndex] = useState(0);
-
-  const handleNavigation = (direction) => {
-    setSelectedProjectIndex((prevIndex) => {
-      if (direction === 'previous') {
-        return prevIndex === 0 ? projectCount - 1 : prevIndex - 1;
-      } else {
-        return prevIndex === projectCount - 1 ? 0 : prevIndex + 1;
-      }
-    });
-  };
-
-  useGSAP(() => {
-    gsap.fromTo(`.animatedText`, { opacity: 0 }, { opacity: 1, duration: 1, stagger: 0.2, ease: 'power2.inOut' });
-  }, [selectedProjectIndex]);
-
-  const currentProject = myProjects[selectedProjectIndex];
+  const project = myProjects[0];
 
   return (
-    <section className="c-space my-20">
+    <section className="c-space my-20" id="projects">
       <p className="head-text">My Selected Work</p>
 
-      <div className="grid lg:grid-cols-2 grid-cols-1 mt-12 gap-5 w-full">
-        <div className="flex flex-col gap-5 relative sm:p-10 py-10 px-5 shadow-2xl shadow-black-200">
-          <div className="absolute top-0 right-0">
-            <img src={currentProject.spotlight} alt="spotlight" className="w-full h-96 object-cover rounded-xl" />
-          </div>
-
-          <div className="p-3 backdrop-filter backdrop-blur-3xl w-fit rounded-lg" style={currentProject.logoStyle}>
-            <img className="w-10 h-10 shadow-sm" src={currentProject.logo} alt="logo" />
-          </div>
-
-          <div className="flex flex-col gap-5 text-white-600 my-5">
-            <p className="text-white text-2xl font-semibold animatedText">{currentProject.title}</p>
-
-            <p className="animatedText">{currentProject.desc}</p>
-            <p className="animatedText">{currentProject.subdesc}</p>
-          </div>
-
-          <div className="flex items-center justify-between flex-wrap gap-5">
-            <div className="flex items-center gap-3">
-              {currentProject.tags.map((tag, index) => (
-                <div key={index} className="tech-logo">
-                  <img src={tag.path} alt={tag.name} />
-                </div>
-              ))}
+      <div className="grid lg:grid-cols-[1.2fr_1fr] grid-cols-1 mt-12 gap-10 lg:gap-16 w-full items-center">
+        <div className="flex flex-col gap-6 relative sm:p-10 py-10 px-5">
+          <div className="flex items-center gap-5">
+            <img
+              src={project.logo}
+              alt={`${project.title} logo`}
+              className="w-20 h-20 object-contain rounded-2xl shadow-[0_0_40px_rgba(255,214,10,0.25)]"
+            />
+            <div>
+              <p className="text-white text-2xl font-semibold">{project.title}</p>
+              {project.tagline && <p className="text-white-600 text-sm mt-1">{project.tagline}</p>}
             </div>
-
-            <a
-              className="flex items-center gap-2 cursor-pointer text-white-600"
-              href={currentProject.href}
-              target="_blank"
-              rel="noopener noreferrer">
-              <p>Check Live Site</p>
-              <img src="/assets/arrow-up.png" alt="arrow" className="w-3 h-3" />
-            </a>
           </div>
 
-          <div className="flex justify-between items-center mt-7">
-            <button className="arrow-btn" onClick={() => handleNavigation('previous')}>
-              <img src="/assets/left-arrow.png" alt="left arrow" />
-            </button>
+          <div className="flex flex-col gap-4 text-white-600 mt-2">
+            <p>{project.desc}</p>
+            <p>{project.subdesc}</p>
+          </div>
 
-            <button className="arrow-btn" onClick={() => handleNavigation('next')}>
-              <img src="/assets/right-arrow.png" alt="right arrow" className="w-4 h-4" />
-            </button>
+          <div className="flex items-center justify-center gap-3 mt-2">
+            {project.tags.map((tag) => (
+              <div key={tag.id} className="tech-logo" title={tag.name}>
+                <img src={tag.path} alt={tag.name} />
+              </div>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-4 mt-2">
+            {project.appStore && (
+              <a href={project.appStore} target="_blank" rel="noopener noreferrer" aria-label="Download QA Quest on the App Store">
+                <img
+                  src="/assets/qa-quest/app-store-badge.svg"
+                  alt="Download on the App Store"
+                  className="h-12 w-auto hover:opacity-80 transition-opacity"
+                />
+              </a>
+            )}
+            {project.playStore && (
+              <a href={project.playStore} target="_blank" rel="noopener noreferrer" aria-label="Get QA Quest on Google Play">
+                <img
+                  src="/assets/qa-quest/google-play-badge.png"
+                  alt="Get it on Google Play"
+                  className="h-[4.5rem] w-auto hover:opacity-80 transition-opacity -my-3"
+                />
+              </a>
+            )}
           </div>
         </div>
 
-        <div className="border border-black-300 bg-black-200 rounded-lg h-96 md:h-full">
-          <Canvas>
-            <ambientLight intensity={Math.PI} />
-            <directionalLight position={[10, 10, 5]} />
-            <Center>
-              <Suspense fallback={<CanvasLoader />}>
-                <group scale={2} position={[0, -3, 0]} rotation={[0, -0.1, 0]}>
-                  <DemoComputer texture={currentProject.texture} />
-                </group>
-              </Suspense>
-            </Center>
-            <OrbitControls maxPolarAngle={Math.PI / 2} enableZoom={false} />
-          </Canvas>
+        <div className="flex justify-center items-center lg:justify-end">
+          <img
+            src={project.screenshot}
+            alt={`${project.title} screenshot`}
+            className="max-h-[640px] w-auto object-contain drop-shadow-[0_25px_60px_rgba(255,214,10,0.15)]"
+          />
         </div>
       </div>
     </section>
