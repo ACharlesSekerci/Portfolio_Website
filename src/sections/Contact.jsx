@@ -4,27 +4,32 @@ import { useRef, useState } from 'react';
 import useAlert from '../hooks/useAlert.js';
 import Alert from '../components/Alert.jsx';
 
-// EmailJS credentials
-const EMAILJS_SERVICE_ID = 'service_77vyvcd';
-const EMAILJS_TEMPLATE_ID = 'template_se1gj0s';
-const EMAILJS_PUBLIC_KEY = 'QuaUYm8bkWHBQlnGA';
+const EMAILJS_SERVICE_ID = import.meta.env.VITE_APP_EMAILJS_SERVICE_ID;
+const EMAILJS_TEMPLATE_ID = import.meta.env.VITE_APP_EMAILJS_TEMPLATE_ID;
+const EMAILJS_PUBLIC_KEY = import.meta.env.VITE_APP_EMAILJS_PUBLIC_KEY;
 
-// Initialize EmailJS
-emailjs.init(EMAILJS_PUBLIC_KEY);
+if (EMAILJS_PUBLIC_KEY) {
+  emailjs.init(EMAILJS_PUBLIC_KEY);
+}
+
+// Minimum seconds between page load and form submission to weed out drive-by bots.
+const MIN_SUBMIT_SECONDS = 3;
+
+const initialForm = {
+  from_name: '',
+  from_email: '',
+  message: '',
+  // Honeypot — must stay empty. Bots typically fill every field.
+  company_website: '',
+};
 
 const Contact = () => {
   const formRef = useRef();
+  const mountedAt = useRef(Date.now());
 
   const { alert, showAlert, hideAlert } = useAlert();
   const [loading, setLoading] = useState(false);
-
-  const [form, setForm] = useState({ 
-    from_name: '', 
-    from_email: '', 
-    message: '',
-    to_name: 'Ahmet Sekerci',
-    to_email: 'met.sekerci@gmail.com' 
-  });
+  const [form, setForm] = useState(initialForm);
 
   const handleChange = ({ target: { name, value } }) => {
     setForm({ ...form, [name]: value });
@@ -32,27 +37,47 @@ const Contact = () => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+
+    if (!EMAILJS_SERVICE_ID || !EMAILJS_TEMPLATE_ID || !EMAILJS_PUBLIC_KEY) {
+      showAlert({
+        show: true,
+        text: 'Contact form is not configured. Please email me directly.',
+        type: 'danger',
+      });
+      return;
+    }
+
+    if (form.company_website.trim() !== '') {
+      // Silently swallow honeypot hits so bots can't tell they were caught.
+      setForm(initialForm);
+      return;
+    }
+
+    if ((Date.now() - mountedAt.current) / 1000 < MIN_SUBMIT_SECONDS) {
+      showAlert({
+        show: true,
+        text: 'Please take a moment before submitting.',
+        type: 'danger',
+      });
+      return;
+    }
+
     setLoading(true);
 
-    // Add reply_to to the form before sending
-    const formElement = formRef.current;
-    const replyToInput = document.createElement('input');
-    replyToInput.type = 'hidden';
-    replyToInput.name = 'reply_to';
-    replyToInput.value = form.from_email;
-    formElement.appendChild(replyToInput);
-
     emailjs
-      .sendForm(
+      .send(
         EMAILJS_SERVICE_ID,
         EMAILJS_TEMPLATE_ID,
-        formRef.current,
-        EMAILJS_PUBLIC_KEY
+        {
+          from_name: form.from_name,
+          from_email: form.from_email,
+          reply_to: form.from_email,
+          message: form.message,
+        },
+        EMAILJS_PUBLIC_KEY,
       )
       .then(
         () => {
-          // Remove the temporary reply_to input
-          formElement.removeChild(replyToInput);
           setLoading(false);
           showAlert({
             show: true,
@@ -62,23 +87,14 @@ const Contact = () => {
 
           setTimeout(() => {
             hideAlert(false);
-            setForm({
-              from_name: '',
-              from_email: '',
-              message: '',
-              to_name: 'Ahmet Sekerci',
-              to_email: 'met.sekerci@gmail.com'
-            });
+            setForm(initialForm);
           }, 3000);
         },
         (error) => {
-          // Remove the temporary reply_to input in case of error
-          formElement.removeChild(replyToInput);
           setLoading(false);
-          
           showAlert({
             show: true,
-            text: `Failed to send message: ${error.text || error.message || 'Unknown error'}`,
+            text: `Failed to send message: ${error?.text || error?.message || 'Unknown error'}`,
             type: 'danger',
           });
         },
@@ -95,7 +111,7 @@ const Contact = () => {
         <div className="contact-container">
           <h3 className="head-text">Let's talk</h3>
           <p className="text-lg text-white-600 mt-3">
-            Looking for a skilled software developer with strong testing expertise? I combine development skills with a robust QA background, 
+            Looking for a skilled software developer with strong testing expertise? I combine development skills with a robust QA background,
             ensuring high-quality, well-tested applications. Let's discuss how I can help with your project.
           </p>
 
@@ -108,6 +124,7 @@ const Contact = () => {
                 value={form.from_name}
                 onChange={handleChange}
                 required
+                maxLength={100}
                 className="field-input"
                 placeholder="ex., John Doe"
               />
@@ -121,6 +138,7 @@ const Contact = () => {
                 value={form.from_email}
                 onChange={handleChange}
                 required
+                maxLength={254}
                 className="field-input"
                 placeholder="ex., johndoe@gmail.com"
               />
@@ -134,10 +152,25 @@ const Contact = () => {
                 onChange={handleChange}
                 required
                 rows={5}
+                maxLength={5000}
                 className="field-input"
                 placeholder="Share your thoughts or inquiries..."
               />
             </label>
+
+            <div aria-hidden="true" style={{ position: 'absolute', left: '-10000px', width: '1px', height: '1px', overflow: 'hidden' }}>
+              <label>
+                Company website (leave blank)
+                <input
+                  type="text"
+                  name="company_website"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={form.company_website}
+                  onChange={handleChange}
+                />
+              </label>
+            </div>
 
             <button className="field-btn" type="submit" disabled={loading}>
               {loading ? 'Sending...' : 'Send Message'}
